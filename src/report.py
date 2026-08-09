@@ -249,9 +249,17 @@ def _section_cleaning(context: dict[str, Any]) -> list[str]:
         removed = format_int(row["제거 행수"])
         remaining = format_int(row["남은 행수"])
         lines.append(f"| {label} | {removed} | {remaining} |")
+    route_removed = (
+        int(steps.iloc[-1]["남은 행수"])
+        - context["target_meta"]["rows_after_route_join"]
+    )
     lines += [
         "",
         f"- 중복행 : {format_int(diag['duplicates'])}건",
+        (
+            f"- 상대정체 경로 매칭(inner join)으로 표본 부족 경로 제거 : "
+            f"{format_int(route_removed)}행"
+        ),
         "",
     ]
     return lines
@@ -488,14 +496,34 @@ def _section_conclusion(context: dict[str, Any]) -> list[str]:
         "",
         "## 8. 한계와 개선 방향",
         "",
+        "### 학습·평가 개선",
+        "",
+        "- **효과 크기 미제시.** t-test의 p-value만으로는 실질적 중요도를 알 수 없다.",
+        "  표본이 280만 건이라 모든 검정에서 p ≈ 0이 나오므로,",
+        "  **Cohen's d**를 함께 제시해야 통계적 유의성과 효과의 크기를 구분할 수 있다.",
+        "- **하이퍼파라미터를 튜닝하지 않았다.** 시간 제약으로 기본값을 사용했으며,",
+        "  `GridSearchCV`로 `n_estimators`, `max_depth`, `min_samples_leaf`를",
+        "  탐색하면 추가 성능 향상이 가능하다.",
+        "- **단일 train_test_split만 사용했다.** `cross_val_score`로 k-fold 교차검증을",
+        "  적용하면 모델의 일반화 성능과 안정성을 더 신뢰성 있게 평가할 수 있다.",
+        "",
+        "### 모델 해석력",
+        "",
+        "- **피처 중요도 분석이 없다.** RandomForest의 `feature_importances_`를 추출해",
+        "  시각화하면 어떤 피처가 예측에 기여하는지 정량적으로 확인할 수 있다.",
+        "- **예측 근거 설명이 어렵다.** `shap.TreeExplainer`로 개별 트립에 대해",
+        "  왜 정체로 예측했는지 설명 가능하다. 발표 자료로도 강력하다.",
+        "",
+        "### 데이터·인프라",
+        "",
         "- **날씨·사고·공사 정보가 없다.** 실제 정체의 주요 원인이 데이터에 없으므로, 모델은",
         "  '이 시간 이 경로는 통상 느리다'는 평균적 경향만 학습한다. 외부 데이터를 결합하면",
         "  같은 경로 내 변동을 더 설명할 수 있다.",
         "- **정체 기준을 하위 33%로 임의 설정했다.** 분위수 대신 절대 속도(예: 5mph 미만)나",
         "  경로별 하위 10% 등으로 바꾸면 결과가 달라진다. 기준의 민감도 분석이 필요하다.",
         "- **단일 월(2026년 5월) 데이터만 사용했다.** 계절성과 연간 추세를 반영하지 못한다.",
-        "- **하이퍼파라미터를 튜닝하지 않았다.** 시간 제약으로 기본값을 사용했으며,",
-        "  `GridSearchCV`를 Pipeline에 결합하면 추가 개선 여지가 있다.",
+        "- **Polars를 Stage 1에서만 사용한다.** Polars DataFrame을 후속 분석에도 그대로",
+        "  활용하는 네이티브 경로를 추가하면 Pandas/Polars 비교가 더 완결된다.",
         "",
     ]
 
