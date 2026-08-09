@@ -478,6 +478,11 @@ def _section_conclusion(context: dict[str, Any]) -> list[str]:
     abs_f1 = abs_result["scores"]["F1(macro)"]
     rel_f1 = rel_result["scores"]["F1(macro)"]
 
+    eda = context["eda"]
+    speed_ratio = eda["fastest_speed"] / eda["slowest_speed"]
+    slowest = eda["slowest_hour"]
+    fastest = eda["fastest_hour"]
+
     return [
         "## 7. 결론",
         "",
@@ -493,6 +498,20 @@ def _section_conclusion(context: dict[str, Any]) -> list[str]:
         "3. **결측은 세어보는 것이 아니라 구조를 봐야 한다.** 이 데이터의 결측은 무작위가 아니라",
         "   특정 벤더 블록에 몰려 있었다. `dropna()`나 평균 대체로 처리했다면 서로 다른 두 개의",
         "   데이터 소스가 섞인 채로 분석이 진행됐을 것이다.",
+        "",
+        "4. **Pandas/Polars 이중 로딩이 라이브러리 차이를 드러냈다.** 분위수 기본 보간법이",
+        "   Pandas는 `linear`, Polars는 `nearest`로 달라 명시적 지정이 필요하다는 점,",
+        "   Pandas `groupby`는 결측 그룹 키를 기본 제외하지만 Polars `group_by`는 유지해",
+        "   88만 건의 null 그룹이 발견되었다는 점 등, 한쪽만 썼다면 놓쳤을 차이를 확인했다.",
+        "",
+        f"5. **시간대별 속도 차이가 뚜렷하다.** 가장 빠른 {fastest}시와 가장 느린",
+        f"   {slowest}시의 속도 격차가 {speed_ratio:.2f}배에 달하며, 이는 모델이 시간 피처에",
+        "   크게 의존하는 근거가 된다. 다만 t-test의 p-value는 표본 크기 때문에 모두 0에",
+        "   수렴하므로, 효과 크기(Cohen's d)가 함께 제시되어야 실질적 차이를 판단할 수 있다.",
+        "",
+        "6. **실무 적용이 가능한 수준이다.** 승차 시점에 알려진 정보(시각·출발지·목적지·인원)만으로",
+        "   평균보다 막히는 트립을 식별할 수 있으므로, 차량 배차 최적화·도착 시간 예측·경로",
+        "   추천 서비스의 기초 모델로 활용할 수 있다.",
         "",
         "## 8. 한계와 개선 방향",
         "",
